@@ -140,6 +140,12 @@ def main():
         print("IG_TOKEN não configurado: nada a fazer.")
         return 0
 
+    if os.environ.get("VERIFICAR") == "1":
+        eu = chamar("GET", "me", token, {"fields": "user_id,username"})
+        print(f"Token OK: conta @{eu.get('username')} (id {eu.get('user_id')})")
+        if str(eu.get("user_id")) != str(IG_USER_ID):
+            print(f"AVISO: o id da conta difere do config.json ({IG_USER_ID})")
+
     pastas = sorted(p for p in FILA.iterdir() if (p / "post.json").exists()) if FILA.exists() else []
     falhas = 0
     for pasta in pastas:

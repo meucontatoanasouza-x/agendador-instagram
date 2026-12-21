@@ -28,6 +28,7 @@ jobs:
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           BRANCH: ${{ github.ref_name }}
+          VERIFICAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: python publicar.py
         continue-on-error: true
 
