@@ -141,10 +141,10 @@ def main():
         return 0
 
     if os.environ.get("VERIFICAR") == "1":
-        eu = chamar("GET", "me", token, {"fields": "user_id,username"})
-        print(f"Token OK: conta @{eu.get('username')} (id {eu.get('user_id')})")
-        if str(eu.get("user_id")) != str(IG_USER_ID):
-            print(f"AVISO: o id da conta difere do config.json ({IG_USER_ID})")
+        eu = chamar("GET", IG_USER_ID, token, {"fields": "username"})
+        print(f"Token OK: conta @{eu.get('username')} (id {IG_USER_ID})")
+        lim = chamar("GET", f"{IG_USER_ID}/content_publishing_limit", token, {"fields": "quota_usage,config"})
+        print(f"Limite de publicação: {lim}")
 
     pastas = sorted(p for p in FILA.iterdir() if (p / "post.json").exists()) if FILA.exists() else []
     falhas = 0
