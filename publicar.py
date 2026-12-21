@@ -95,6 +95,8 @@ def url_publica(pasta, arquivo):
 def publicar(pasta, post, token):
     imagens = post["imagens"]
     legenda = post.get("legenda", "")
+    if len(legenda) > 2200:
+        raise ErroMeta(f"a legenda tem {len(legenda)} caracteres; o Instagram aceita no máximo 2200")
     if not 1 <= len(imagens) <= 10:
         raise ErroMeta("o post precisa ter de 1 a 10 imagens")
     for nome in imagens:
