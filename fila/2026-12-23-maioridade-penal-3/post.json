@@ -4,5 +4,6 @@
   "imagens": [
     "1.jpg"
   ],
-  "status": "agendado"
+  "status": "pausado",
+  "ultimo_erro": "Meta: API access blocked (200/5258005) em 23/12 18h31; pausado para a Ana postar à mão"
 }
