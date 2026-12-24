@@ -3,6 +3,9 @@ name: Publicar posts agendados
 on:
   schedule:
     - cron: "*/15 * * * *"
+    # reforço para os horários fixos (20h e 0h de Brasília)
+    - cron: "1 23 * * *"
+    - cron: "1 3 * * *"
   workflow_dispatch:
 
 permissions:
