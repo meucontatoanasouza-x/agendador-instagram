@@ -15,6 +15,21 @@ post.json:
       "status": "agendado"
     }
 
+Reels (vídeo) usam "video" no lugar de "imagens":
+    {
+      "publicar_em": "2026-12-24T19:00:00-03:00",
+      "legenda": "Texto da legenda",
+      "video": "reel.mp4",
+      "capa": "capa.jpg",          (opcional, JPEG)
+      "mostrar_no_feed": true,     (opcional, padrão true)
+      "status": "agendado"
+    }
+    Vídeo: MP4, H.264 + AAC, 9:16, de 3 s a 15 min, até 300 MB.
+
+Para testar um post sem publicar, rode o workflow à mão com o campo
+"testar" = nome da pasta: o robô cria o container na Meta, espera ficar
+pronto e para aí (nada sai no Instagram).
+
 O robô só mexe em posts com status "agendado". Depois de publicar, grava
 status "publicado", o id e o link do post. Se der erro, tenta de novo nas
 próximas rodadas, até 3 vezes, e depois marca status "erro".
@@ -92,11 +107,33 @@ def url_publica(pasta, arquivo):
     return f"https://raw.githubusercontent.com/{repo}/{ramo}/{caminho}"
 
 
-def publicar(pasta, post, token):
-    imagens = post["imagens"]
+def criar_container_reel(pasta, post, token):
+    video = post["video"]
+    if not video.lower().endswith(".mp4"):
+        raise ErroMeta(f"{video}: o reel precisa ser MP4")
+    if not (pasta / video).exists():
+        raise ErroMeta(f"{video}: arquivo não encontrado na pasta")
+    params = {"media_type": "REELS", "video_url": url_publica(pasta, video),
+              "caption": post.get("legenda", ""),
+              "share_to_feed": "true" if post.get("mostrar_no_feed", True) else "false"}
+    capa = post.get("capa")
+    if capa:
+        if not capa.lower().endswith((".jpg", ".jpeg")) or not (pasta / capa).exists():
+            raise ErroMeta(f"{capa}: a capa precisa ser um JPEG que esteja na pasta")
+        params["cover_url"] = url_publica(pasta, capa)
+    c = chamar("POST", f"{IG_USER_ID}/media", token, params)
+    # vídeo demora mais: a Meta baixa e processa antes de liberar
+    esperar_container(c["id"], token, limite_s=600)
+    return c["id"]
+
+
+def criar_container(pasta, post, token):
     legenda = post.get("legenda", "")
     if len(legenda) > 2200:
         raise ErroMeta(f"a legenda tem {len(legenda)} caracteres; o Instagram aceita no máximo 2200")
+    if post.get("video"):
+        return criar_container_reel(pasta, post, token)
+    imagens = post["imagens"]
     if not 1 <= len(imagens) <= 10:
         raise ErroMeta("o post precisa ter de 1 a 10 imagens")
     for nome in imagens:
@@ -122,6 +159,11 @@ def publicar(pasta, post, token):
         container = c["id"]
 
     esperar_container(container, token)
+    return container
+
+
+def publicar(pasta, post, token):
+    container = criar_container(pasta, post, token)
     pub = chamar("POST", f"{IG_USER_ID}/media_publish", token, {"creation_id": container})
     media_id = pub["id"]
     try:
@@ -147,6 +189,15 @@ def main():
         print(f"Token OK: conta @{eu.get('username')} (id {IG_USER_ID})")
         lim = chamar("GET", f"{IG_USER_ID}/content_publishing_limit", token, {"fields": "quota_usage,config"})
         print(f"Limite de publicação: {lim}")
+
+    testar = os.environ.get("TESTAR", "").strip()
+    if testar:
+        pasta = FILA / testar
+        post = json.loads((pasta / "post.json").read_text(encoding="utf-8"))
+        print(f"Teste sem publicar: {testar}")
+        c = criar_container(pasta, post, token)
+        print(f"  TESTE OK: container {c} ficou FINISHED (não publicado; a Meta descarta em 24 h)")
+        return 0
 
     pastas = sorted(p for p in FILA.iterdir() if (p / "post.json").exists()) if FILA.exists() else []
     falhas = 0

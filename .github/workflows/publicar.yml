@@ -7,6 +7,11 @@ on:
     - cron: "1 23 * * *"
     - cron: "1 3 * * *"
   workflow_dispatch:
+    inputs:
+      testar:
+        description: "Pasta da fila para testar sem publicar (deixe vazio para rodar normal)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -32,6 +37,7 @@ jobs:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           BRANCH: ${{ github.ref_name }}
           VERIFICAR: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          TESTAR: ${{ inputs.testar }}
         run: python publicar.py
         continue-on-error: true
 
